@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Hospital Finder</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f8;
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 0 20px;
+            color: #2c3e50;
+        }
+        h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+        p.subtitle {
+            color: #7f8c8d;
+            margin-top: 0;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-bottom: 4px;
+        }
+        .field {
+            display: inline-block;
+            vertical-align: top;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        select, button, input {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #dcdcdc;
+            font-size: 14px;
+        }
+        button {
+            background: #2e86de;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #1b6fc9;
+        }
+        #status {
+            margin-bottom: 15px;
+            color: #555;
+        }
+        .hospital {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            border-left: 5px solid #2e86de;
+        }
+        .hospital h3 {
+            margin: 0 0 8px 0;
+            font-size: 18px;
+        }
+        .hospital p {
+            margin: 3px 0;
+            font-size: 14px;
+            color: #555;
+        }
+        .distance {
+            color: #2e86de;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏥 Hospital Finder</h1>
+    <p class="subtitle">Find hospitals near you in Rwanda</p>
+
+    <div class="card">
+        <div class="field">
+            <label>Province</label>
+            <select id="province" onchange="loadDistricts()">
+                <option value="">Select Province</option>
+                <option value="Kigali City">Kigali City</option>
+                <option value="Northern Province">Northern Province</option>
+                <option value="Southern Province">Southern Province</option>
+                <option value="Eastern Province">Eastern Province</option>
+                <option value="Western Province">Western Province</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>District (optional)</label>
+            <select id="district">
+                <option value="">All districts</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Sector (optional)</label>
+            <input type="text" id="sector" placeholder="e.g. Remera">
+        </div>
+
+        <br>
+        <button onclick="findHospitals()">Find Hospitals</button>
+        <input type="text" id="searchBox" placeholder="Search results by name..." onkeyup="filterResults()">
+    </div>
+
+    <div id="status"></div>
+    <div id="results"></div>
+
+    <script>
+        const districts = {
+            "Kigali City": ["Gasabo", "Kicukiro", "Nyarugenge"],
+            "Northern Province": ["Burera", "Gakenke", "Gicumbi", "Musanze", "Rulindo"],
+            "Southern Province": ["Gisagara", "Huye", "Kamonyi", "Muhanga", "Nyamagabe", "Nyanza", "Nyaruguru", "Ruhango"],
+            "Eastern Province": ["Bugesera", "Gatsibo", "Kayonza", "Kirehe", "Ngoma", "Nyagatare", "Rwamagana"],
+            "Western Province": ["Karongi", "Ngororero", "Nyabihu", "Nyamasheke", "Rubavu", "Rusizi", "Rutsiro"]
+        };
+
+        let allHospitals = [];
+
+        function loadDistricts() {
+            const province = document.getElementById('province').value;
+            const districtSelect = document.getElementById('district');
+            districtSelect.innerHTML = '<option value="">All districts</option>';
+
+            if (districts[province]) {
+                districts[province].forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    districtSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function findHospitals() {
+            const province = document.getElementById('province').value;
+            const district = document.getElementById('district').value;
+            const sector = document.getElementById('sector').value.trim();
+            const statusDiv = document.getElementById('status');
+
+            if (!province) {
+                statusDiv.textContent = 'Please select a province first.';
+                return;
+            }
+
+            // Build the most detailed location we have: sector, district, province
+            let parts = [];
+            if (sector) parts.push(sector);
+            parts.push(district ? district : province);
+            const location = parts.join(', ');
+
+            statusDiv.textContent = 'Searching for hospitals in ' + location + '...';
+            document.getElementById('results').innerHTML = '';
+
+            fetch('/hospitals?district=' + encodeURIComponent(location))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        statusDiv.textContent = 'Error: ' + data.error;
+                        return;
+                    }
+                    allHospitals = data;
+                    statusDiv.textContent = 'Found ' + data.length + ' hospitals near ' + location + '.';
+                    showHospitals(allHospitals);
+                })
+                .catch(() => {
+                    statusDiv.textContent = 'Something went wrong.';
+                });
+        }
+
+        function showHospitals(list) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+
+            list.forEach(hospital => {
+                const div = document.createElement('div');
+                div.className = 'hospital';
+                const distanceKm = (hospital.distance / 1000).toFixed(2);
+                div.innerHTML = '<h3>' + hospital.name + '</h3>' +
+                    '<p>' + hospital.address + '</p>' +
+                    '<p class="distance">' + distanceKm + ' km away</p>' +
+                    '<p>Tel: ' + hospital.phone + '</p>';
+                resultsDiv.appendChild(div);
+            });
+        }
+
+        function filterResults() {
+            const query = document.getElementById('searchBox').value.toLowerCase();
+            const filtered = allHospitals.filter(h => h.name.toLowerCase().includes(query));
+            showHospitals(filtered);
+        }
+    </script>
+</body>
+</html>
