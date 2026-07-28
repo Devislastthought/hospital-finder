@@ -7,27 +7,55 @@
         * {
             box-sizing: border-box;
         }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
-            background: #f4f6f8;
-            max-width: 700px;
-            margin: 40px auto;
-            padding: 0 20px;
             color: #2c3e50;
+            min-height: 100vh;
+            position: relative;
+        }
+        .bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+
+            background-image:
+                linear-gradient(180deg, rgba(15, 32, 55, 0.72) 0%, rgba(15, 32, 55, 0.55) 40%, rgba(15, 32, 55, 0.75) 100%),
+                url(images/hospital-background.png);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .page {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px 20px 60px;
         }
         h1 {
             font-size: 32px;
             margin-bottom: 5px;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         }
         p.subtitle {
-            color: #7f8c8d;
+            color: #e6ecf2;
             margin-top: 0;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
         }
         .card {
-            background: white;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             border-radius: 16px;
             padding: 20px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
             margin-bottom: 20px;
         }
         label {
@@ -60,14 +88,17 @@
         }
         #status {
             margin-bottom: 15px;
-            color: #555;
+            color: #f4f6f8;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
         }
         .hospital {
-            background: white;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             border-radius: 14px;
             padding: 16px;
             margin-bottom: 14px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
             border-left: 5px solid #2e86de;
         }
         .hospital h3 {
@@ -86,6 +117,8 @@
     </style>
 </head>
 <body>
+    <div class="bg"></div>
+    <div class="page">
     <h1>🏥 Hospital Finder</h1>
     <p class="subtitle">Find hospitals near you in Rwanda</p>
 
@@ -121,6 +154,7 @@
 
     <div id="status"></div>
     <div id="results"></div>
+    </div>
 
     <script>
         const districts = {
@@ -159,7 +193,6 @@
                 return;
             }
 
-            // Build the most detailed location we have: sector, district, province
             let parts = [];
             if (sector) parts.push(sector);
             parts.push(district ? district : province);
