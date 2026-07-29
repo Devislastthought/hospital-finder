@@ -1,122 +1,114 @@
-Here's the finalized README — copy this whole block and paste it directly into your `README.md` on GitHub (via the web editor, or run the commands in your sandbox/server):
-
-```markdown
 # Hospital Finder
 
-A simple web app that helps people find nearby hospitals in Rwanda. You pick a Province (and optionally a District and Sector), and the app shows a list of hospitals sorted by distance, with their address and phone number.
+This is a web app I built to help people find hospitals near them in Rwanda. You just pick your Province (and District/Sector if you want to be more specific), click a button, and it shows you a list of hospitals close to you, with distance and phone number if it has one.
 
 ## Live app
 
 https://www.deviscapital.tech
 
-## Why this app
+## Why I made this
 
-Finding the nearest hospital quickly can matter a lot in an emergency. This app makes that simple: pick your area, and get a clear list of hospitals near you, closest first.
+I wanted to build something that could actually help someone, not just another random API demo. Finding a hospital fast during an emergency is a real problem, so I built something for that.
 
 ## How it works
 
-1. The user selects a Province from a dropdown (District and Sector are optional, for a more precise search).
-2. The Flask backend turns that location into coordinates using the Geoapify Geocoding API.
-3. The backend then asks the Geoapify Places API for hospitals near those coordinates.
-4. Results are sorted by distance and shown as cards with name, address, distance, and phone number.
-5. The user can also search the results by name using the search box.
-6. If the location can't be found, or the API call fails, the app shows a clear error message instead of crashing.
+1. You pick a Province. District and Sector are optional, but they make the search more accurate.
+2. When you click "Find Hospitals", the app sends your location to my backend.
+3. The backend (Flask) uses Geoapify's Geocoding API to turn that place name into coordinates.
+4. Then it asks Geoapify's Places API for hospitals near those coordinates.
+5. The results come back sorted by distance, closest first.
+6. There's also a search box so you can filter the results by name.
+7. If something goes wrong (bad location, API error), it shows an error message instead of just breaking.
 
-## APIs used
+## APIs I used
 
-- [Geoapify Geocoding API](https://apidocs.geoapify.com/docs/geocoding/) - turns a place name into coordinates
-- [Geoapify Places API](https://apidocs.geoapify.com/docs/places/) - finds hospitals near a location
+- Geoapify Geocoding API - https://apidocs.geoapify.com/docs/geocoding/
+- Geoapify Places API - https://apidocs.geoapify.com/docs/places/
 
-Credit to Geoapify for providing a free tier that made this project possible.
+Big thanks to Geoapify for having a free tier, that's the only reason I could build and test this without paying for anything.
 
-## Running it locally
+## How to run it locally
 
-1. Clone the repo:
-   ```
-   git clone https://github.com/Devislastthought/hospital-finder.git
-   cd hospital-finder
-   ```
-2. Install the requirements:
-   ```
-   pip install -r requirements.txt
-   ```
-3. Get a free API key from [geoapify.com](https://www.geoapify.com/) and set it as an environment variable (do not put the real key in any file that gets committed):
-   ```
-   export GEOAPIFY_API_KEY=your_key_here
-   ```
-4. Run the app:
-   ```
-   python3 app.py
-   ```
+1. Clone it:
+
+git clone https://github.com/Devislastthought/hospital-finder.git
+cd hospital-finder
+
+2. Install what it needs:
+
+pip install -r requirements.txt
+
+3. Go get a free API key from geoapify.com, then set it as an environment variable (don't hardcode it anywhere):
+
+export GEOAPIFY_API_KEY=your_key_here
+
+4. Run it:
+
+python3 app.py
+
 5. Open `http://localhost:5000` in your browser.
 
-## Deployment to the web servers
+## How I deployed it
 
-I deployed the app on two Ubuntu servers, `web-01` and `web-02`, behind an HAProxy load balancer, and served it over HTTPS at `https://www.deviscapital.tech`.
+I put the app on two servers, web-01 and web-02, and put them behind an HAProxy load balancer. It's served over HTTPS at deviscapital.tech.
 
-Steps I followed on each server (`web-01` and `web-02`):
+What I did on each server:
 
-1. Cloned the repo from GitHub onto the server.
-2. Installed Flask and requests with `pip install flask requests`.
-3. Set the `GEOAPIFY_API_KEY` environment variable directly on the server (never committed to git, kept in a local `.env` file that is excluded with `.gitignore`).
-4. Ran the app in the background on port 5000:
-   ```
-   nohup python3 app.py > flask.log 2>&1 &
-   ```
-5. Configured nginx on the server to reverse-proxy port 80 to Flask on port 5000, so the app is reachable on the standard web port instead of exposing port 5000 directly:
-   ```
-   server {
-       listen 80;
-       location / {
-           proxy_pass http://127.0.0.1:5000;
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-       }
-   }
-   ```
+1. Cloned the repo from GitHub.
+2. Installed flask and requests with pip.
+3. Set the GEOAPIFY_API_KEY as an environment variable on the server itself, not in the code. I keep it in a local .env file that's in .gitignore so it never gets pushed to GitHub.
+4. Ran the app in the background so it keeps running after I disconnect:
 
-### Load balancer configuration
+nohup python3 app.py > flask.log 2>&1 &
 
-`lb-01` runs HAProxy, configured to:
-- Listen on port 80 and port 443 (with SSL termination using a Let's Encrypt certificate for `www.deviscapital.tech`)
-- Redirect all HTTP traffic to HTTPS with a 301
-- Balance traffic between `web-01` and `web-02` using round robin
+5. Set up nginx to forward requests from port 80 to Flask on port 5000, because port 5000 wasn't open to the public and I didn't want to open it just for this.
 
-```
+nginx config I used:
+
+server {
+listen 80;
+location / {
+proxy_pass http://127.0.0.1:5000;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+}
+}
+
+
+### Load balancer setup
+
+lb-01 runs HAProxy. It's set up to:
+- Listen on port 80 and 443, with SSL using a Let's Encrypt cert for www.deviscapital.tech
+- Redirect any HTTP request to HTTPS (301 redirect)
+- Split traffic between web-01 and web-02 using round robin
+
 backend http_back
-    balance roundrobin
-    server web-01 3.82.243.210:80 check
-    server web-02 18.212.191.191:80 check
-```
+balance roundrobin
+server web-01 3.82.243.210:80 check
+server web-02 18.212.191.191:80 check
 
-Since both servers run the exact same app and code, HAProxy can send a request to either one and the user gets the same result.
 
-### Testing the load balancer
+Since both servers run the exact same code, it doesn't matter which one actually answers a request, the user gets the same thing either way.
 
-To confirm the app works correctly behind the load balancer, I:
-- Confirmed `web-01` and `web-02` each serve the app correctly on their own, before adding them to the load balancer
-- Sent repeated requests to the load balancer's address and confirmed every request returned `200 OK` with the same page content, whichever server actually handled it
-- Tested the app end-to-end through `https://www.deviscapital.tech`, confirming the province/district search, distance sorting, and name search all work correctly when going through the load balancer
+### How I tested the load balancer
 
-## Challenges
+Before adding them to the load balancer, I checked that web-01 and web-02 each worked fine on their own. After that, I sent multiple requests to the load balancer's address and checked that every single one came back with a 200 OK and the same page. I also went through the whole flow (picking province, district, searching, viewing results) using the live domain to make sure it works properly when going through the load balancer, not just when hitting one server directly.
 
-- My sandbox environment had a very old Python version that could not install Flask, so I did development and testing directly on `web-01`.
-- The browser's Geolocation API only works over HTTPS or on localhost, so I switched from "find my exact location" to a Province/District/Sector picker instead. This also made the app usable for anyone searching an area they are not currently in.
-- Keeping the API key out of the codebase by using an environment variable, loaded from a local `.env` file that is excluded from git.
-- Flask does not serve files from the `templates` folder as static files by default, so I added a small route in `app.py` to serve the background image from `templates/images`.
-- Had to reconfigure nginx to reverse-proxy to Flask, since port 5000 wasn't reachable directly from outside the servers.
+## Problems I ran into
+
+- My sandbox had a really old version of Python that couldn't even install Flask, so I had to do most of my testing directly on web-01 instead.
+- I originally wanted to use the browser's built-in location feature (Geolocation API), but that only works over HTTPS or localhost, so it kept failing on the plain IP address. I switched to a Province/District/Sector picker instead, which actually works better anyway because people can search areas they're not currently in.
+- Flask doesn't automatically serve files sitting in the templates folder, so my background image kept 404ing until I added a small route to serve it manually.
+- Had to figure out how to keep my API key out of GitHub completely while still being able to use it on the servers.
 
 ## Demo video
 
-[Link to demo video here]
+[link here]
 
-## Tech stack
+## What I used
 
-- Python (Flask) for the backend
-- HTML, CSS, JavaScript for the frontend
-- Nginx as a reverse proxy on each web server
-- HAProxy as the load balancer, with SSL termination
-- Let's Encrypt (certbot) for the SSL certificate
-```
-
-Once you paste this in, let me know and we'll move on to recording the demo video — that's the last piece left.
+- Python / Flask - backend
+- HTML, CSS, JS - frontend
+- Nginx - reverse proxy on each server
+- HAProxy - load balancer + SSL
+- Certbot / Let's Encrypt - SSL certificate
