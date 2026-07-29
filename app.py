@@ -8,9 +8,14 @@ and is never visible in the browser.
 """
 import os
 import requests
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 app = Flask(__name__)
+
+@app.route('/images/<path:filename>')
+def images(filename):
+    """Serve images used by the page background."""
+    return send_from_directory('templates/images', filename)
 
 # API key is read from an environment variable, not written in the code
 API_KEY = os.environ.get('GEOAPIFY_API_KEY')
