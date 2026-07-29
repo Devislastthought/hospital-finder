@@ -107,8 +107,8 @@ Before adding them to the load balancer, I checked that web-01 and web-02 each w
 
 ## What I used
 
-- Python / Flask - backend
-- HTML, CSS, JS - frontend
-- Nginx - reverse proxy on each server
-- HAProxy - load balancer + SSL
-- Certbot / Let's Encrypt - SSL certificate
+- Python (Flask) for the backend
+- HTML, CSS, JavaScript for the frontend
+- Nginx as a reverse proxy on each web server
+- HAProxy as the load balancer, with SSL termination
+- Let's Encrypt (certbot) for the SSL certificate
