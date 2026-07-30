@@ -25,8 +25,6 @@ I wanted to build something that could actually help someone, not just another r
 - Geoapify Geocoding API - https://apidocs.geoapify.com/docs/geocoding/
 - Geoapify Places API - https://apidocs.geoapify.com/docs/places/
 
-Big thanks to Geoapify for having a free tier, that's the only reason I could build and test this without paying for anything.
-
 ## How to run it locally
 
 1. Clone it:
@@ -103,7 +101,7 @@ Before adding them to the load balancer, I checked that web-01 and web-02 each w
 
 ## Demo video
 
-[link here]
+https://youtu.be/7YTbkuAPWjw
 
 ## What I used
 
